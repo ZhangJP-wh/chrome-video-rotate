@@ -22,7 +22,7 @@
   root.innerHTML = `<style>
     button{all:unset;box-sizing:border-box;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:white;background:rgba(25,25,28,.42);cursor:pointer;pointer-events:auto;transition:opacity .15s,background .15s;}
     button:hover,button:focus-visible{opacity:1;background:rgba(25,25,28,.75);outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
-    .tools{position:fixed;display:flex;align-items:center;gap:5px;background:rgba(25,25,28,.8);opacity:.18;transition:opacity .18s;border-radius:9px;padding:4px;pointer-events:auto;color:white;font:12px system-ui} .tools:hover,.tools:focus-within{opacity:1} input{width:90px;accent-color:#0a84ff} output{min-width:38px;text-align:center} svg{width:25px;height:25px;pointer-events:none}
+    .tools{position:fixed;display:flex;flex-direction:column;transform-origin:right center;align-items:center;gap:5px;background:rgba(25,25,28,.8);opacity:.18;transition:opacity .18s;border-radius:9px;padding:4px;pointer-events:auto;color:white;font:12px system-ui} .tools:hover,.tools:focus-within{opacity:1} input{writing-mode:vertical-lr;direction:rtl;width:30px;height:var(--track);margin:0;cursor:pointer;accent-color:#0a84ff} output{min-width:38px;text-align:center} svg{width:25px;height:25px;pointer-events:none}
   </style>`;
   document.documentElement.append(host);
   function add(video) {
@@ -44,7 +44,7 @@
     minus.onclick=()=>adjust(-1);plus.onclick=()=>adjust(1);
     panel.addEventListener('click',event=>event.stopPropagation());
     panel.addEventListener('dblclick',event=>event.stopPropagation());
-    panel.append(button,minus,slider,plus,output);
+    panel.append(button,plus,slider,minus,output);
     const state={button,panel,angle:0,base:video.style.rotate,baseScale:video.style.scale};
     button.addEventListener('click',event=>{
       event.preventDefault(); event.stopPropagation();
@@ -97,15 +97,19 @@
       if(visible){
         const width=Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left));
         const height=Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
-        if(width>=60 && height>=50) candidates.push({video,state,rect,area:width*height});
+        if(width>=60 && height>=50) candidates.push({video,state,rect,height,area:width*height});
       }
     }
     // Main visible playback area wins over preview / preloaded videos.
     candidates.sort((a,b)=>b.area-a.area || Number(a.video.paused)-Number(b.video.paused));
-    for(const {state,rect} of candidates.slice(0,1)){
+    for(const {state,rect,height} of candidates.slice(0,1)){
       state.panel.style.display='flex';
+      const style=state.panel.style;
+      const available=height-12;
+      style.setProperty('--track', Math.min(90,Math.max(44,available-152))+'px');
+      style.transform=`translateY(-50%) scale(${Math.min(1,available/196)})`;
       state.panel.style.left=`${Math.max(0,Math.min(innerWidth-state.panel.offsetWidth-8,rect.right-state.panel.offsetWidth-8))}px`;
-      state.panel.style.top=`${Math.max(0,rect.top+8)}px`;
+      state.panel.style.top=`${Math.max(0,rect.top)+height/2}px`;
     }
     requestAnimationFrame(layout);
   }

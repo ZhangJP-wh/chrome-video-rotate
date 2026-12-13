@@ -108,7 +108,7 @@
       const available=height-12;
       style.setProperty('--track', Math.min(90,Math.max(44,available-152))+'px');
       style.transform=`translateY(-50%) scale(${Math.min(1,available/196)})`;
-      state.panel.style.left=`${Math.max(0,Math.min(innerWidth-state.panel.offsetWidth-8,rect.right-state.panel.offsetWidth-8))}px`;
+      state.panel.style.left=`${Math.max(0,Math.min(innerWidth-state.panel.offsetWidth-2,rect.right-state.panel.offsetWidth-2))}px`;
       state.panel.style.top=`${Math.max(0,rect.top)+height/2}px`;
     }
     requestAnimationFrame(layout);

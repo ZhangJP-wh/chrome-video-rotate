@@ -21,11 +21,15 @@
   const root = host.attachShadow({mode:'closed'});
   root.innerHTML = `<style>
     button{all:unset;box-sizing:border-box;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:white;background:rgba(25,25,28,.42);cursor:pointer;pointer-events:auto;transition:opacity .15s,background .15s;}
-    button:hover,button:focus-visible{opacity:1;background:rgba(25,25,28,.75);outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
-    .tools{position:fixed;display:flex;flex-direction:column;transform-origin:top left;align-items:center;gap:5px;background:rgba(25,25,28,.8);opacity:.18;transition:opacity .18s;border-radius:9px;padding:4px;pointer-events:auto;color:white;font:12px system-ui} .tools:hover,.tools:focus-within{opacity:1} input{writing-mode:vertical-lr;direction:rtl;width:30px;height:var(--track);margin:0;cursor:pointer;accent-color:#0a84ff} output{min-width:38px;text-align:center} svg{width:25px;height:25px;pointer-events:none}
-    .grip{width:38px;height:20px;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none}
+    button:hover{background:#55565b}
+    button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:1px}
+    .tools{position:fixed;display:flex;flex-direction:column;transform-origin:top left;align-items:center;gap:5px;background:rgba(25,25,28,.8);opacity:.56;transition:opacity .18s;border-radius:9px;padding:4px;pointer-events:auto;color:white;font:12px system-ui} .tools:hover,.tools:focus-within{opacity:1} input{writing-mode:vertical-lr;direction:rtl;width:30px;height:var(--track);margin:0;cursor:pointer;accent-color:#0a84ff} .zoom-value{min-width:38px;text-align:center;font-variant-numeric:tabular-nums} svg{width:25px;height:25px;pointer-events:none}
+    .grip{width:38px;height:28px;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;font-size:14px}
     .grip::before{content:"";width:24px;height:12px;background:radial-gradient(circle,white 1.5px,transparent 1.7px) 0 0/6px 6px}
     .grip:active{cursor:grabbing}
+    .tools.compact{flex-direction:row}
+    .tools.compact input{writing-mode:horizontal-tb;direction:ltr;width:var(--track);height:28px}
+    @media (prefers-reduced-motion: reduce){button,.tools{transition:none}}
   </style>`;
   document.documentElement.append(host);
   function add(video) {
@@ -34,9 +38,13 @@
     button.type='button'; button.title='顺时针旋转 90°'; button.setAttribute('aria-label',button.title);
     button.innerHTML='<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="11" width="13" height="13" rx="1.2"/><path d="M7 7a9 9 0 0 1 15 3M22 4v6h-6"/></svg>';
     const panel=document.createElement('div');panel.className='tools';
+    panel.lang='zh-CN';
+    panel.setAttribute('role','group');
+    panel.setAttribute('aria-label','视频旋转与缩放');
     const slider=document.createElement('input');slider.type='range';slider.min=10;slider.max=200;slider.value=100;slider.setAttribute('aria-label','视频缩放');
-    const output=document.createElement('output');output.textContent='100%';
-    slider.oninput=()=>{video.style.scale=slider.value/100;output.textContent=slider.value+'%';};
+    const output=document.createElement('span');output.className='zoom-value';output.textContent='100%';
+    slider.setAttribute('aria-valuetext','100%');
+    slider.oninput=()=>{video.style.scale=slider.value/100;output.textContent=slider.value+'%';slider.setAttribute('aria-valuetext',output.textContent);};
     slider.step='1';
     const adjust = delta => {
       slider.value=String(Math.max(10,Math.min(200,Number(slider.value)+delta)));
@@ -47,9 +55,12 @@
     minus.onclick=()=>adjust(-1);plus.onclick=()=>adjust(1);
     panel.addEventListener('click',event=>event.stopPropagation());
     panel.addEventListener('dblclick',event=>event.stopPropagation());
-    const grip=document.createElement('div');
+    const grip=document.createElement('button');
+    grip.type='button';
     grip.className='grip';
-    grip.title='拖动工具栏，双击恢复右侧居中';
+    grip.title='拖动工具栏，双击或按 Enter 恢复位置';
+    grip.setAttribute('aria-label','恢复工具栏位置');
+    grip.onclick=event=>{if(event.detail===0) grip.ondblclick();};
     panel.append(grip,button,plus,slider,minus,output);
     const state={button,panel,angle:0,base:video.style.rotate,baseScale:video.style.scale};
     let drag=null;
@@ -122,7 +133,7 @@
       if(visible){
         const width=Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left));
         const height=Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
-        if(width>=60 && height>=50) candidates.push({video,state,rect,height,area:width*height});
+        if(width>=60 && height>=50) candidates.push({video,state,rect,width,height,area:width*height});
       }
     }
     // Main visible playback area wins over preview / preloaded videos.
@@ -132,13 +143,16 @@
       state.panel.style.display=state===main?.state ? 'flex' : 'none';
     }
     if(main){
-      const {state,rect,height}=main;
+      const {state,rect,width,height}=main;
       const {panel}=state;
       const left=Math.max(0,rect.left)+2;
       const top=Math.max(0,rect.top)+6;
       const available=height-12;
-      panel.style.setProperty('--track',Math.min(90,Math.max(44,available-180))+'px');
-      const scale=Math.min(1,available/panel.offsetHeight);
+      const compact=height<240 && width>=254;
+      panel.classList.toggle('compact',compact);
+      const trackSpace=compact ? width-222 : available-210;
+      panel.style.setProperty('--track',Math.min(90,Math.max(36,trackSpace))+'px');
+      const scale=Math.min(1,available/panel.offsetHeight,(width-4)/panel.offsetWidth);
       // Store fractions of the available travel so resizing keeps the panel inside.
       const dx=Math.max(0,Math.min(innerWidth,rect.right)-2-left-panel.offsetWidth*scale);
       const dy=Math.max(0,available-panel.offsetHeight*scale);

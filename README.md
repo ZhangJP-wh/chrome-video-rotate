@@ -5,7 +5,7 @@ Chrome 扩展：视频右侧居中显示竖排旋转和缩放控件。每次顺�
 Chrome extension: rotate videos clockwise by 90° and zoom with a slider or − / + buttons.
 
 **仓库 / Repo:** https://github.com/ZhangJP-wh/chrome-video-rotate  
-**版本 / Version:** 1.3.0
+**版本 / Version:** 1.4.0
 
 ## 给电脑小白：一分钟安装 / 1-minute install
 
@@ -20,6 +20,7 @@ Chrome extension: rotate videos clockwise by 90° and zoom with a slider or − 
 
 | 控件 / Control | 行为 / Behavior |
 |---|---|
+| 顶部圆点 / Grip | 拖动工具栏，双击归位 / Drag to move, double-click to reset |
 | 旋转 / Rotate | 每次顺时针 90°，第四次恢复 / 90° clockwise per click |
 | − / + | 每次缩小 / 放大 1 个百分点 / Change zoom by 1 percentage point |
 | 滑条 / Slider | 10%–200%，步长 1%，实时显示百分比 / Live zoom in 1% steps |
@@ -52,6 +53,10 @@ No cookies, browsing-history storage, analytics, or external requests. Only the 
 Targets HTML video. Internal pages, the Web Store, closed shadow roots, and special players may be unsupported. Native fullscreen may hide controls. Zoom out to reduce cropping. Real-site compatibility has not been comprehensively tested.
 
 ## 变更 / Changelog
+
+### 1.4.0
+
+拖动顶部圆点可在视频可见区域内移动工具栏。双击圆点或刷新页面恢复右侧居中。 / Drag the dotted grip within the visible video area. Double-click it or refresh to return to the right center.
 
 ### 1.3.0
 

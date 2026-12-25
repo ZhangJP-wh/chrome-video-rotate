@@ -22,7 +22,10 @@
   root.innerHTML = `<style>
     button{all:unset;box-sizing:border-box;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:white;background:rgba(25,25,28,.42);cursor:pointer;pointer-events:auto;transition:opacity .15s,background .15s;}
     button:hover,button:focus-visible{opacity:1;background:rgba(25,25,28,.75);outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
-    .tools{position:fixed;display:flex;flex-direction:column;transform-origin:right center;align-items:center;gap:5px;background:rgba(25,25,28,.8);opacity:.18;transition:opacity .18s;border-radius:9px;padding:4px;pointer-events:auto;color:white;font:12px system-ui} .tools:hover,.tools:focus-within{opacity:1} input{writing-mode:vertical-lr;direction:rtl;width:30px;height:var(--track);margin:0;cursor:pointer;accent-color:#0a84ff} output{min-width:38px;text-align:center} svg{width:25px;height:25px;pointer-events:none}
+    .tools{position:fixed;display:flex;flex-direction:column;transform-origin:top left;align-items:center;gap:5px;background:rgba(25,25,28,.8);opacity:.18;transition:opacity .18s;border-radius:9px;padding:4px;pointer-events:auto;color:white;font:12px system-ui} .tools:hover,.tools:focus-within{opacity:1} input{writing-mode:vertical-lr;direction:rtl;width:30px;height:var(--track);margin:0;cursor:pointer;accent-color:#0a84ff} output{min-width:38px;text-align:center} svg{width:25px;height:25px;pointer-events:none}
+    .grip{width:38px;height:20px;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none}
+    .grip::before{content:"";width:24px;height:12px;background:radial-gradient(circle,white 1.5px,transparent 1.7px) 0 0/6px 6px}
+    .grip:active{cursor:grabbing}
   </style>`;
   document.documentElement.append(host);
   function add(video) {
@@ -44,8 +47,31 @@
     minus.onclick=()=>adjust(-1);plus.onclick=()=>adjust(1);
     panel.addEventListener('click',event=>event.stopPropagation());
     panel.addEventListener('dblclick',event=>event.stopPropagation());
-    panel.append(button,plus,slider,minus,output);
+    const grip=document.createElement('div');
+    grip.className='grip';
+    grip.title='拖动工具栏，双击恢复右侧居中';
+    panel.append(grip,button,plus,slider,minus,output);
     const state={button,panel,angle:0,base:video.style.rotate,baseScale:video.style.scale};
+    let drag=null;
+    grip.onpointerdown=e=>{
+      if(e.button!==0 || !e.isPrimary || drag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const box=panel.getBoundingClientRect();
+      drag={id:e.pointerId,x:e.clientX-box.left,y:e.clientY-box.top};
+      grip.setPointerCapture(e.pointerId);
+    };
+    grip.onpointermove=e=>{
+      if(!drag || drag.id!==e.pointerId) return;
+      const {left,top,dx,dy}=state.bounds;
+      const fraction=(offset,span)=>Math.min(1,Math.max(0,offset/span));
+      if(dx>0) state.x=fraction(e.clientX-drag.x-left,dx);
+      if(dy>0) state.y=fraction(e.clientY-drag.y-top,dy);
+    };
+    grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=e=>{
+      if(drag?.id===e.pointerId) drag=null;
+    };
+    grip.ondblclick=()=>{state.x=1;state.y=0.5;};
     button.addEventListener('click',event=>{
       event.preventDefault(); event.stopPropagation();
       state.angle=(state.angle+90)%360;
@@ -93,7 +119,6 @@
       }
       if(video.checkVisibility && !video.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) shown=false;
       const visible=shown && controlsVisible && (!fullscreen || fullscreen.contains(video)) && rect.width>=60 && rect.height>=50 && rect.bottom>0 && rect.right>0 && rect.top<innerHeight && rect.left<innerWidth && getComputedStyle(video).visibility!=='hidden';
-      state.panel.style.display='none';
       if(visible){
         const width=Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left));
         const height=Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
@@ -102,14 +127,25 @@
     }
     // Main visible playback area wins over preview / preloaded videos.
     candidates.sort((a,b)=>b.area-a.area || Number(a.video.paused)-Number(b.video.paused));
-    for(const {state,rect,height} of candidates.slice(0,1)){
-      state.panel.style.display='flex';
-      const style=state.panel.style;
+    const main=candidates[0];
+    for(const state of entries.values()){
+      state.panel.style.display=state===main?.state ? 'flex' : 'none';
+    }
+    if(main){
+      const {state,rect,height}=main;
+      const {panel}=state;
+      const left=Math.max(0,rect.left)+2;
+      const top=Math.max(0,rect.top)+6;
       const available=height-12;
-      style.setProperty('--track', Math.min(90,Math.max(44,available-152))+'px');
-      style.transform=`translateY(-50%) scale(${Math.min(1,available/196)})`;
-      state.panel.style.left=`${Math.max(0,Math.min(innerWidth-state.panel.offsetWidth-2,rect.right-state.panel.offsetWidth-2))}px`;
-      state.panel.style.top=`${Math.max(0,rect.top)+height/2}px`;
+      panel.style.setProperty('--track',Math.min(90,Math.max(44,available-180))+'px');
+      const scale=Math.min(1,available/panel.offsetHeight);
+      // Store fractions of the available travel so resizing keeps the panel inside.
+      const dx=Math.max(0,Math.min(innerWidth,rect.right)-2-left-panel.offsetWidth*scale);
+      const dy=Math.max(0,available-panel.offsetHeight*scale);
+      state.bounds={left,top,dx,dy};
+      panel.style.transform=`scale(${scale})`;
+      panel.style.left=`${left+dx*(state.x??1)}px`;
+      panel.style.top=`${top+dy*(state.y??0.5)}px`;
     }
     requestAnimationFrame(layout);
   }

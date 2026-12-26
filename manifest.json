@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "视频旋转 · Video Rotate",
-  "version": "1.4.1",
-  "description": "可拖动工具栏，默认在视频右侧居中，支持顺时针旋转 90° 和缩放。",
+  "version": "1.5.0",
+  "description": "点击扩展图标，在当前页面显示或隐藏可拖动工具栏，支持顺时针旋转 90° 和缩放。",
   "content_scripts": [
     {
       "matches": [
@@ -22,9 +22,6 @@
     "48": "icons/rotate-48.png",
     "128": "icons/rotate-128.png"
   },
-  "permissions": [
-    "storage"
-  ],
   "background": {
     "service_worker": "background.js"
   },

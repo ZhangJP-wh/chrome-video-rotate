@@ -1,11 +1,11 @@
 # 视频旋转 / Video Rotate
 
-Chrome 扩展：视频右侧居中显示竖排旋转和缩放控件。每次顺时针旋转 90°，拖动滑条或点击 − / + 调整大小。
+Chrome 扩展：默认隐藏工具栏。打开视频页，点击 Chrome 右上角的拼图图标，选择「视频旋转 · Video Rotate」，工具栏会出现在视频右侧中间。再点一次可收起，保留旋转和缩放。仅对当前标签页生效，刷新后恢复隐藏。每次顺时针旋转 90°，拖动滑条或点击 − / + 调整大小。
 
 Chrome extension: rotate videos clockwise by 90° and zoom with a slider or − / + buttons.
 
 **仓库 / Repo:** https://github.com/ZhangJP-wh/chrome-video-rotate  
-**版本 / Version:** 1.4.1
+**版本 / Version:** 1.5.0
 
 ## 给电脑小白：一分钟安装 / 1-minute install
 
@@ -24,7 +24,7 @@ Chrome extension: rotate videos clockwise by 90° and zoom with a slider or − 
 | 旋转 / Rotate | 每次顺时针 90°，第四次恢复 / 90° clockwise per click |
 | − / + | 每次缩小 / 放大 1 个百分点 / Change zoom by 1 percentage point |
 | 滑条 / Slider | 10%–200%，步长 1%，实时显示百分比 / Live zoom in 1% steps |
-| Chrome 插件图标 / Extension icon | 点击隐藏，再点显示；对所有页面生效并记住开关 / Toggle controls globally; preference persists |
+| Chrome 插件图标 / Extension icon | 点击显示，再点隐藏 / Show or hide in this tab only |
 
 整组控件（图标、数字、滑条及背景）平时仅 18% 不透明度，鼠标移入或键盘聚焦时清晰显示。隐藏控件不会撤销已设置的旋转或缩放。可在 Chrome 工具栏固定插件图标，或从扩展菜单点击。本扩展不提供全屏功能。
 
@@ -42,9 +42,9 @@ Replace the local files, reload the extension, and refresh video pages. Installe
 
 ## 隐私 / Privacy
 
-不读取 Cookie、不保存浏览记录、无统计和外部请求。仅使用 `chrome.storage.local` 保存显示开关；自动检测视频需要网站访问权限。
+不读取 Cookie、不保存浏览记录、无统计和外部请求。开关状态不写入本地存储。识别网页视频需要网站访问权限。
 
-No cookies, browsing-history storage, analytics, or external requests. Only the visibility preference is saved locally. Site access enables video detection.
+No cookies, browsing-history storage, analytics, or external requests. Visibility is kept in memory only. Site access enables video detection.
 
 ## 已知限制 / Limits
 
@@ -53,6 +53,10 @@ No cookies, browsing-history storage, analytics, or external requests. Only the 
 Targets HTML video. Internal pages, the Web Store, closed shadow roots, and special players may be unsupported. Native fullscreen may hide controls. Zoom out to reduce cropping. Real-site compatibility has not been comprehensively tested.
 
 ## 变更 / Changelog
+
+### 1.5.0
+
+默认隐藏工具栏。打开视频页，点击 Chrome 右上角的拼图图标，选择「视频旋转 · Video Rotate」，工具栏会出现在视频右侧中间。再点一次可收起，保留旋转和缩放。仅对当前标签页生效，刷新后恢复隐藏。 / Hidden by default. Click the extension in Chrome’s Extensions menu to toggle tools in this tab. Reload to hide them.
 
 ### 1.4.1
 

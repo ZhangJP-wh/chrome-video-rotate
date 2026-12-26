@@ -3,18 +3,34 @@
   const previous=document.querySelector('[data-video-rotate-root]');
   if(previous) return;
   const entries = new Map();
-  let controlsVisible = true;
-  let visibilityRevision = 0;
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.controlsVisible) {
-      visibilityRevision++;
-      controlsVisible = changes.controlsVisible.newValue !== false;
+  let controlsVisible=false;
+  let frameRequest=0;
+  let synced=false;
+  function show(visible){
+    if(visible===controlsVisible) return;
+    controlsVisible=visible;
+    if(visible){
+      scan(document);
+      frameRequest=requestAnimationFrame(layout);
+    } else {
+      cancelAnimationFrame(frameRequest);
+      host.remove();
+    }
+  }
+  chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+    if(window===top){
+      if(message.type==='toggle') show(!controlsVisible);
+      if(['toggle','query','sync'].includes(message.type)) reply(controlsVisible);
+    } else if(message.type==='sync'){
+      synced=true;
+      show(message.visible);
     }
   });
-  const initialRevision = visibilityRevision;
-  chrome.storage.local.get('controlsVisible').then(settings => {
-    if (initialRevision === visibilityRevision) controlsVisible = settings.controlsVisible !== false;
-  });
+  if(window!==top){
+    chrome.runtime.sendMessage({type:'initial'}).then(visible=>{
+      if(!synced && visible===true) show(true);
+    }).catch(()=>{});
+  }
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
   host.setAttribute('data-video-rotate-root','');
@@ -31,7 +47,7 @@
     .tools.compact input{writing-mode:horizontal-tb;direction:ltr;width:var(--track);height:28px}
     @media (prefers-reduced-motion: reduce){button,.tools{transition:none}}
   </style>`;
-  document.documentElement.append(host);
+
   function add(video) {
     if(entries.has(video)) return;
     const button=document.createElement('button');
@@ -161,7 +177,7 @@
       panel.style.left=`${left+dx*(state.x??1)}px`;
       panel.style.top=`${top+dy*(state.y??0.5)}px`;
     }
-    requestAnimationFrame(layout);
+    frameRequest=requestAnimationFrame(layout);
   }
-  scan(document); requestAnimationFrame(layout);
+
 })();
